@@ -15,23 +15,24 @@ begin
 	using PseudoPotentialData
 	using Unitful
 	using UnitfulAtomic
+	using PlutoTeachingTools
 end
 
 # ╔═╡ 0f4343f2-42f2-11f0-02ab-430d26f61ab9
 md"""
 # Algorithmic differentiation in plane-wave DFT: now at the meta-GGA level
 **Authors:** Bruno Ploumhans & Niklas Schmitz
-**Last update:** 12.18.2026
+**Last update:** 18.12.2026
 
-Algorithmic differentiation (AD) combined with density functional perturbation theory (DFPT) holds the promise of a unifying framework for arbitrary parameter derivatives in DFT. Applications include calculation of response properties, uncertainty propagation, numerical error estimation, and machine learning DFT functionals. [^SPH25]
+Algorithmic differentiation (AD) combined with density functional perturbation theory (DFPT) holds the promise of a unifying framework for arbitrary parameter derivatives in DFT. Applications include calculation of response properties, uncertainty propagation, numerical error estimation, and machine learning DFT functionals [^SPH25].
 
-Recently, we extended this framework to meta-generalized gradient approximations (meta-GGAs) and integrated it into our [DFTK](https://dftk.org) code, resulting in one of the first implementations of DFPT at the meta-GGA level of theory. This notebook presents a _Hello world_ example where we compute the elastic constants of diamond.
+Recently, we extended this framework to meta-generalized gradient approximations (meta-GGAs) and integrated it into our [DFTK](https://dftk.org) code, resulting in one of the first implementations of DFPT at the meta-GGA level of theory [^PSH26]. This notebook presents a _Hello world_ example where we compute the elastic constants of diamond.
 
 !!! tip "Preprint available"
-	Ploumhans, B., Schmitz, N.F., & Herbst, M.F.
-    *Density functional perturbation theory of meta-generalized gradient approximations using algorithmic differentiation*. [arXiv:2609.35572](https://arxiv.org/abs/2609.35572) (2026) 
-
-    [GitHub repo link](https://github.com/epfl-matmat/supporting-mgga-addfpt)
+    Ploumhans, B., Schmitz, N. F., & Herbst, M. F.
+    *Density functional perturbation theory of meta-generalized gradient approximations using algorithmic differentiation.*
+    [arxiv 2609.35572](https://arxiv.org/abs/2609.35572) (2026).
+    [[Supplementary material and computational scripts]](https://github.com/epfl-matmat/supporting-mgga-addfpt))
 
 ### Elastic constants: general definition
 
@@ -82,13 +83,17 @@ md"""
 We import the required packages, and define the computational parameters that we will use for our simulation:
 """
 
+# ╔═╡ b7e0ddd3-e0c9-4352-8091-29dffaa1ec3b
+# Download C_r2scan01.upf, which is a pseudopotential generated for r2SCAN01,
+# see our publication [PSH26] for details.
+RobustLocalResource("https://raw.githubusercontent.com/epfl-matmat/supporting-mgga-addfpt/245826609147e4e605e9dc9166ae892edba71c9d/scripts/results1_elastic_constants/C_v4.upf", "C_r2scan01.upf");
+
 # ╔═╡ 4cf596f6-91d5-4add-8e5d-8805003a0837
 begin
     a = 6.7408  # Carbon lattice constant in Bohr
     lattice = a / 2 * [[0 1 1.];
                        [1 0 1.];
                        [1 1 0.]]
-    # C_r2scan01.upf is a pseudopotential generated for r2SCAN01. It can be found under the name C_v4.upf at https://github.com/epfl-matmat/supporting-mgga-addfpt/blob/main/scripts/results1_elastic_constants/C_v4.upf
     C = ElementPsp(:C, load_psp("C_r2scan01.upf"))
     atoms = [C, C]
     positions = [ones(3)/8, -ones(3)/8]
@@ -125,9 +130,10 @@ function stress_from_strain(η)
     model = model_DFT(lattice_strained, atoms, positions; functionals)
     # ...and discretize it
     basis = PlaneWaveBasis(model; Ecut, kgrid)
-    # Find the electronic ground state of the crystal
+
+    # Find the electronic ground state of the crystal ...
     scfres = self_consistent_field(basis; tol)
-    # Evaluate the stress
+    # .. and evaluate the stress
     DFTK.full_stress_to_voigt(compute_stresses_cart(scfres))
 end
 
@@ -140,7 +146,7 @@ Second, we take its directional derivative in the direction $\dot{\eta} = (1, 0,
 begin
     strain_pattern = [1., 0., 0., 1., 0., 0.]
     stress, (dstress,) = value_and_pushforward(stress_from_strain, AutoForwardDiff(),
-                                           zeros(6), (strain_pattern,));
+                                           zeros(6), (strain_pattern, ));
     # recovers [c11, c12, c12, c44, 0, 0]
     dstress
 end
@@ -159,15 +165,15 @@ end
 
 # ╔═╡ 103ceebd-07ef-4174-aa4b-c99797430069
 md"""
-Closer agreement with experimental values can be achieved by tightening the crude numerical parameters that we used in this example.
+Closer agreement with experimental values can be achieved by tightening the crude numerical parameters, which we have used in this example.
 """
 
 # ╔═╡ 42108258-a040-46cd-a04a-db7a95be3403
 md"""
 ### Going further
-In [our preprint](https://arxiv.org/abs/2609.35572), we use this same meta-GGA AD-DFPT framework to:
-- Calculate a wide range of response properties: Born effective charges, relaxed-ion elastic constants, relaxed-ion piezoelectric tensor and high-frequency and static dielectric tensor.
-- Optimize of a neural-network meta-GGA to self-consistently reproduce hybrid-DFT reference densities of bulk silicon.
+In our publication [^PSH26], we use this same meta-GGA AD-DFPT framework to:
+- Calculate a **wide range of response properties**: Born effective charges, relaxed-ion elastic constants, relaxed-ion piezoelectric tensor and high-frequency and static dielectric tensor.
+- **Train a neural-network meta-GGA** to self-consistently **reproduce hybrid-DFT reference densities** of bulk silicon.
 
 Additionally, all the applications presented in the AD-DFPT paper [^SPH25] are now readily available at the meta-GGA level.
 """
@@ -179,14 +185,19 @@ md"""
      Nye, J. F. (1985).
      *Physical Properties of Crystals*. Oxford University Press.
 [^SPH25]:
-    Schmitz, N. F., Ploumhans, B., & Herbst, M. F. (2026)
+    Schmitz, N. F., Ploumhans, B., & Herbst, M. F.
     *Algorithmic differentiation for plane-wave DFT: materials design, error control and learning model parameters.*
     [npj Computational Materials **12**, 6 (2026)](https://doi.org/10.1038/s41524-025-01880-3).
-    ([Supplementary material and computational scripts](https://github.com/niklasschmitz/ad-dfpt)).
+    ([[Supplementary material and computational scripts]](https://github.com/niklasschmitz/ad-dfpt)).
+[^PSH26]:
+    Ploumhans, B., Schmitz, N. F., & Herbst, M. F.
+    *Density functional perturbation theory of meta-generalized gradient approximations using algorithmic differentiation.*
+    [arxiv 2609.35572](https://arxiv.org/abs/2609.35572).
+    ([[Supplementary material and computational scripts]](https://github.com/epfl-matmat/supporting-mgga-addfpt)).
 [^Wu2005]:
     Wu, X., Vanderbilt, D., & Hamann, D. R. (2005).
     *Systematic treatment of displacements, strains, and electric fields in density-functional perturbation theory.*
-    [Physical Review B, 72(3), 035105](https://doi.org/10.1103/PhysRevB.72.035105).
+    [Physical Review B, **72**, 035105 (2026)](https://doi.org/10.1103/PhysRevB.72.035105).
 """
 
 # ╔═╡ 00000000-0000-0000-0000-000000000001
@@ -198,6 +209,7 @@ CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
 DFTK = "acf6eb54-70d9-11e9-0013-234b7a5f5337"
 DifferentiationInterface = "a0c0ee7d-e4b9-4e03-894e-1c5f64a51d63"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+PlutoTeachingTools = "661c6b06-c737-4d37-b85c-46df65de6f69"
 PseudoPotentialData = "5751a51d-ac76-4487-a056-413ecf6fbe19"
 Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
 UnitfulAtomic = "a7773ee8-282e-5fa2-be4e-bd808c38a91a"
@@ -209,6 +221,7 @@ CairoMakie = "~0.15.16"
 DFTK = "~0.8.2"
 DifferentiationInterface = "~0.7.22"
 ForwardDiff = "~1.5.1"
+PlutoTeachingTools = "~0.5.0"
 PseudoPotentialData = "~0.3.2"
 Unitful = "~1.29.0"
 UnitfulAtomic = "~1.0.0"
@@ -218,9 +231,9 @@ UnitfulAtomic = "~1.0.0"
 PLUTO_MANIFEST_TOML_CONTENTS = """
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.13.3"
+julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "d20e36041336893bb57a4a6f068a3e9a5a40cf19"
+project_hash = "1c188a6e019bf96522e49114eb5cc1c467738847"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -250,6 +263,12 @@ weakdeps = ["ChainRulesCore", "Test"]
     [deps.AbstractFFTs.extensions]
     AbstractFFTsChainRulesCoreExt = "ChainRulesCore"
     AbstractFFTsTestExt = "Test"
+
+[[deps.AbstractPlutoDingetjes]]
+git-tree-sha1 = "e71ee7b4aa06b045259a7d6101e1cb45ad140bce"
+registries = "General"
+uuid = "6e696c72-6542-2067-7265-42206c756150"
+version = "1.4.1"
 
 [[deps.AbstractTrees]]
 git-tree-sha1 = "2d9c9a55f9c93e8887ad391fbae72f8ef55e1177"
@@ -1252,6 +1271,13 @@ registries = "General"
 uuid = "b0724c58-0f36-5564-988d-3bb0596ebc4a"
 version = "0.22.4+0"
 
+[[deps.Ghostscript_jll]]
+deps = ["Artifacts", "JLLWrappers", "Libdl", "Zlib_jll"]
+git-tree-sha1 = "73190d819f1186be47cf524e91799468d2c24fa1"
+registries = "General"
+uuid = "61579ee1-b43e-5ca0-a5da-69d92c66a64b"
+version = "10.8.0+0"
+
 [[deps.Giflib_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
 git-tree-sha1 = "a3efbbc027441271444dcd0c0a46f2d119dc4329"
@@ -1326,6 +1352,27 @@ git-tree-sha1 = "31bb6c92405c084617facc1d7ed9eb6c402d061e"
 registries = "General"
 uuid = "34004b35-14d8-5ef3-9330-4cdb6864b03a"
 version = "0.3.30"
+
+[[deps.Hyperscript]]
+deps = ["Test"]
+git-tree-sha1 = "179267cfa5e712760cd43dcae385d7ea90cc25a4"
+registries = "General"
+uuid = "47d2ed2b-36de-50cf-bf87-49c2cf4b8b91"
+version = "0.0.5"
+
+[[deps.HypertextLiteral]]
+deps = ["Tricks"]
+git-tree-sha1 = "d1a86724f81bcd184a38fd284ce183ec067d71a0"
+registries = "General"
+uuid = "ac1192a8-f4b3-4bfe-ba22-af5b92cd3ab2"
+version = "1.0.0"
+
+[[deps.IOCapture]]
+deps = ["Logging", "Random"]
+git-tree-sha1 = "0ee181ec08df7d7c911901ea38baf16f755114dc"
+registries = "General"
+uuid = "b5f81e59-6552-4d32-b1f0-c071b021bf89"
+version = "1.0.0"
 
 [[deps.IfElse]]
 git-tree-sha1 = "debdd00ffef04665ccbb3e150747a77560e8fad1"
@@ -1599,6 +1646,25 @@ registries = "General"
 uuid = "b964fa9f-0449-5b57-a5c2-d3ea65f4040f"
 version = "1.4.1"
 
+[[deps.Latexify]]
+deps = ["Format", "Ghostscript_jll", "InteractiveUtils", "LaTeXStrings", "MacroTools", "Markdown", "OrderedCollections", "Requires"]
+git-tree-sha1 = "c4a2d15187970812e9fa58e7128a6a1f2d86b26c"
+registries = "General"
+uuid = "23fbe1c1-3f47-55db-b15f-69d7ec21a316"
+version = "0.16.18"
+
+    [deps.Latexify.extensions]
+    DataFramesExt = "DataFrames"
+    SparseArraysExt = "SparseArrays"
+    SymEngineExt = "SymEngine"
+    TectonicExt = "tectonic_jll"
+
+    [deps.Latexify.weakdeps]
+    DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+    SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
+    SymEngine = "123dc426-2d89-5057-bbad-38513e3affd8"
+    tectonic_jll = "d7dd28d6-a5e6-559c-9131-7eb760cdacc5"
+
 [[deps.LazyArtifacts]]
 deps = ["Artifacts", "Pkg"]
 uuid = "4af54fe1-eca0-43a8-85a7-787d91b784e3"
@@ -1770,6 +1836,12 @@ version = "1.0.6"
 uuid = "56ddb016-857b-54e1-b83d-db4d58db5568"
 version = "1.11.0"
 
+[[deps.MIMEs]]
+git-tree-sha1 = "c64d943587f7187e751162b3b84445bbbd79f691"
+registries = "General"
+uuid = "6c6e2e6c-3030-632d-7369-2d6c69616d65"
+version = "1.1.0"
+
 [[deps.MKL_jll]]
 deps = ["Artifacts", "IntelOpenMP_jll", "JLLWrappers", "LazyArtifacts", "Libdl", "oneTBB_jll"]
 git-tree-sha1 = "282cadc186e7b2ae0eeadbd7a4dffed4196ae2aa"
@@ -1893,7 +1965,7 @@ version = "0.3.4"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2026.10.20"
+version = "2026.11.5"
 
 [[deps.MuladdMacro]]
 deps = ["PrecompileTools"]
@@ -1960,7 +2032,7 @@ version = "0.3.34+0"
 [[deps.OpenBLAS_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "Libdl"]
 uuid = "4536629a-c528-5b80-bd46-f80d51c5b363"
-version = "0.3.30+0"
+version = "0.3.30+1"
 
 [[deps.OpenEXR]]
 deps = ["Colors", "FileIO", "OpenEXR_jll"]
@@ -2131,6 +2203,20 @@ git-tree-sha1 = "ddcc36fd83fb4cd459a53c891981697bde0d3de6"
 registries = "General"
 uuid = "995b91a9-d308-5afd-9ec6-746e21dbc043"
 version = "1.5.1"
+
+[[deps.PlutoTeachingTools]]
+deps = ["Downloads", "HypertextLiteral", "Latexify", "Markdown", "PlutoUI"]
+git-tree-sha1 = "5d103af2482cccf2d9737c365a2d53af0597df95"
+registries = "General"
+uuid = "661c6b06-c737-4d37-b85c-46df65de6f69"
+version = "0.5.0"
+
+[[deps.PlutoUI]]
+deps = ["AbstractPlutoDingetjes", "Base64", "ColorTypes", "Dates", "Downloads", "FixedPointNumbers", "Hyperscript", "HypertextLiteral", "IOCapture", "InteractiveUtils", "Logging", "MIMEs", "Markdown", "Random", "Reexport", "URIs", "UUIDs"]
+git-tree-sha1 = "9869376035f47756b8b8e711fd0d06a06d51da6f"
+registries = "General"
+uuid = "7f904dfe-b85e-4ff6-b463-dae2292396a8"
+version = "0.7.84"
 
 [[deps.PolygonOps]]
 git-tree-sha1 = "77b3d3605fc1cd0b42d95eba87dfcd2bf67d5ff6"
@@ -2655,6 +2741,12 @@ registries = "General"
 uuid = "3bb67fe8-82b1-5028-8e26-92a6c54297fa"
 version = "0.11.3"
 
+[[deps.Tricks]]
+git-tree-sha1 = "311349fd1c93a31f783f977a71e8b062a57d4101"
+registries = "General"
+uuid = "410a4b4d-49e4-4fbc-ab6d-cb71b17b3775"
+version = "0.1.13"
+
 [[deps.TriplotBase]]
 git-tree-sha1 = "4d4ed7f294cda19382ff7de4c137d24d16adc89b"
 registries = "General"
@@ -2690,6 +2782,7 @@ git-tree-sha1 = "1f0f9f401753701a7e4113b5056ca38d33875b55"
 registries = "General"
 uuid = "1986cc42-f94f-5a68-af5c-568840ba703d"
 version = "1.29.0"
+weakdeps = ["ConstructionBase", "ForwardDiff", "InverseFunctions", "LaTeXStrings", "Latexify", "NaNMath", "Printf"]
 
     [deps.Unitful.extensions]
     ConstructionBaseUnitfulExt = "ConstructionBase"
@@ -2698,15 +2791,6 @@ version = "1.29.0"
     LatexifyExt = ["Latexify", "LaTeXStrings"]
     NaNMathExt = "NaNMath"
     PrintfExt = "Printf"
-
-    [deps.Unitful.weakdeps]
-    ConstructionBase = "187b0558-2788-49d3-abe0-74a17ed4e7c9"
-    ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
-    InverseFunctions = "3587e190-3f89-42d0-90ee-14403ec27112"
-    LaTeXStrings = "b964fa9f-0449-5b57-a5c2-d3ea65f4040f"
-    Latexify = "23fbe1c1-3f47-55db-b15f-69d7ec21a316"
-    NaNMath = "77ba4419-2d1f-58cd-9bb1-8ffee604a2e3"
-    Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 
 [[deps.UnitfulAtomic]]
 deps = ["Unitful"]
@@ -2953,7 +3037,7 @@ version = "2023.1.0+0"
 [[deps.p7zip_jll]]
 deps = ["Artifacts", "CompilerSupportLibraries_jll", "Libdl"]
 uuid = "3f19e933-33d8-53b3-aaab-bd5110c3b7a0"
-version = "17.8.3+0"
+version = "17.8.5+0"
 
 [[deps.spglib_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl"]
@@ -2985,6 +3069,7 @@ uuid = "23338594-aafe-5451-b93e-139f81909106"
 # ╟─0f4343f2-42f2-11f0-02ab-430d26f61ab9
 # ╟─ab4cfa92-d893-48f1-9c53-06cf98dfebbe
 # ╠═42ad69c6-1c32-4d05-b30f-c76657312a9e
+# ╠═b7e0ddd3-e0c9-4352-8091-29dffaa1ec3b
 # ╠═4cf596f6-91d5-4add-8e5d-8805003a0837
 # ╟─ec95db6d-0211-4742-a81e-9e30c33e340c
 # ╠═83eb3642-6e95-4393-b173-e2511771e406

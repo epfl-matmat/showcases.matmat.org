@@ -169,7 +169,7 @@ let
 	end
 
 	gr(size=(600, 600))
-	p = plot(; xscale=:log10, yscale=:log10, annotationfontsize=10, annotationhalign=:left, xlabel="Exact discretization error in the force [eV/Å]", ylabel="Estimated discretization error in the force [eV/Å]")
+	p = plot(; xscale=:log10, yscale=:log10, annotationfontsize=10, annotationhalign=:left, xlabel="Actual discretization error in the force [eV/Å]", ylabel="Estimated discretization error in the force [eV/Å]")
 
 	Ecuts = [string(Ecut) for (Ecut, _) in computations]
 	# Collect F_∗ - F for all Ecuts:
@@ -178,13 +178,14 @@ let
 	ys = [force_norm(c.force_corrections) for (_, c) in computations]
 
 	# Scatter and annotate with the Ecut label
-	scatter!(xs, ys; label="refinement")
+	scatter!(xs, ys; label="Computation using specified basis cutoff")
 	annotate!(collect(zip(xs * 1.1, ys, Ecuts)))
 
 	# Plot reference line
 	range = [5e-5, 2e-2]
 	plot!(range, range; ls=:dash, lw=2, label="perfect agreement")
 
+	title!("Agreement of developed estimate and actual error")
 	p
 end
 
