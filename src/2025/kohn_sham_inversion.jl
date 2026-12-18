@@ -337,9 +337,10 @@ let
 	for (i, ε) in enumerate(εs)
 		lw = ε == last(εs) ? 3 : 1
 		V_inv_m = V_inv[i] .- mean(V_inv[i])		
-		plot!(p, x, V_inv_m[:, 1, 1]; label="Inversion ε=$ε", lw, xlabel="x", ylabel=L"V^ε")
+		plot!(p, x, V_inv_m[:, 1, 1]; label="Inversion ε=$ε", lw, xlabel="Position x", ylabel=L"potential $V^ε$ for given $ε$")
 	end
-	
+
+	title!(p, "Conversion of Kohn-Sham inverted potential")
 	p
 end
 
