@@ -1,5 +1,5 @@
 ### A Pluto.jl notebook ###
-# v0.20.9
+# v1.1.0
 
 using Markdown
 using InteractiveUtils
@@ -24,6 +24,13 @@ This repository contains research showcases of the MatMat group.
 If you **spot an error** feel free to make a pull request to the
 [**github repository**](https://github.com/epfl-matmat/showcases.matmat.org)
 generating this website.
+"""
+
+# ╔═╡ 36d28fb0-6571-459a-bf39-cbba1fe1539a
+md"""
+## 2026
+
+[**Algorithmic differentiation in plane-wave DFT: now at the meta-GGA level**](https://showcases.matmat.org/2026/mgga_dfpt.html) by PhD students Bruno Ploumhans and Niklas Schmitz
 """
 
 # ╔═╡ c0da4104-9a5a-4553-8df0-fdadd0194c14
@@ -331,6 +338,7 @@ version = "17.4.0+2"
 # ╟─9261420d-3754-4820-a4f0-c5bda988157a
 # ╟─d30d3c8a-5a60-43bc-a995-0e4aadd13c2a
 # ╟─09579796-7e0e-4990-b727-b20f63242bcb
+# ╟─36d28fb0-6571-459a-bf39-cbba1fe1539a
 # ╟─c0da4104-9a5a-4553-8df0-fdadd0194c14
 # ╟─a169c84e-8ebe-4d4e-9cb7-50bba046c14e
 # ╟─00000000-0000-0000-0000-000000000001
